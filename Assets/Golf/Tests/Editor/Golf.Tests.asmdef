@@ -1,0 +1,6 @@
+{
+  "name": "Golf.Tests",
+  "references": ["Golf"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}
