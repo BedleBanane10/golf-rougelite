@@ -20,7 +20,7 @@ namespace Golf
         private Rect safe;
         private Vector2Int resolution;
         private Phase? previousState;
-        private int previousStrokes = -1, previousAngle = int.MinValue, previousPower = -1;
+        private int previousRemaining = -1, previousAngle = int.MinValue, previousPower = -1;
         public Rect Viewport { get; private set; }
 
         public CourseHud(Transform parent, Round round, Action confirm, Action<float> orbit)
@@ -81,20 +81,25 @@ namespace Golf
             bool aiming = r.State == Phase.Aiming;
             int degrees = Mathf.RoundToInt((float)r.Angle);
             int percent = r.Power > 0 ? Mathf.Max(1, Mathf.RoundToInt((float)r.Power * 100)) : 0;
-            if (previousStrokes != r.Strokes)
+            if (previousRemaining != r.Remaining)
             {
-                count.text = r.Strokes == 1 ? "1 Schlag" : r.Strokes + " Schläge";
-                previousStrokes = r.Strokes;
+                count.text = r.Remaining == 1 ? "1 Schlag übrig" : r.Remaining + " Schläge übrig";
+                previousRemaining = r.Remaining;
             }
             if (previousState != r.State)
             {
-                title.text = aiming ? (r.Strokes == 0 ? "Am Abschlag" : "Am Ball")
-                    : r.State == Phase.Holed ? "Eingelocht!" : "Ball rollt";
-                actionText.text = r.State == Phase.Holed ? "Neu starten" : "Schlagen";
+                title.text = r.State switch
+                {
+                    Phase.Aiming => r.Strokes == 0 ? "Am Abschlag" : "Am Ball",
+                    Phase.Rolling => "Ball rollt",
+                    Phase.Holed => "Eingelocht!",
+                    _ => "Vorrat leer"
+                };
+                actionText.text = r.Finished ? "Neu starten" : "Schlagen";
                 angle.interactable = power.interactable = left.interactable = right.interactable = aiming;
                 previousState = r.State;
             }
-            action.interactable = r.State == Phase.Holed || (aiming && r.Power > 0);
+            action.interactable = r.Finished || (aiming && r.Power > 0);
             if (previousAngle != degrees)
             {
                 angleValue.text = degrees + "°";

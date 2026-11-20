@@ -45,6 +45,9 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   fairwayShader: {fileID: 4800000, guid: 5ec61a14089f5457a8afb63be9569716, type: 3}
+  startingStrokes: 5
+  rollingDeceleration: 2.65
+  restitution: 0.78
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

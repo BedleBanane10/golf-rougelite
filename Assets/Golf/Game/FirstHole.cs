@@ -6,13 +6,21 @@ namespace Golf
     public sealed class FirstHole : MonoBehaviour
     {
         [SerializeField] private Shader fairwayShader;
-        private readonly Round round = new Round();
+        [Header("Startwerte der Bahn")]
+        [SerializeField, Min(1), Tooltip("Verfügbare Schläge pro Versuch.")]
+        private int startingStrokes = Round.DefaultStrokes;
+        [SerializeField, Min(.01f), Tooltip("Rollverzögerung in m/s².")]
+        private float rollingDeceleration = Round.DefaultDeceleration;
+        [SerializeField, Range(0, 1), Tooltip("Erhaltener Anteil der Geschwindigkeit senkrecht zur Bande.")]
+        private float restitution = Round.DefaultRestitution;
+        private Round round;
         private CourseView view;
         private CourseHud hud;
         private double pending;
 
         private void Awake()
         {
+            round = new Round(startingStrokes, rollingDeceleration, restitution);
             view = new CourseView(transform, fairwayShader);
             hud = new CourseHud(transform, round, Confirm, RotateCamera);
             Application.targetFrameRate = 60;
@@ -20,6 +28,7 @@ namespace Golf
 
         private void Update()
         {
+            HandleControls();
             // A suspended app resumes from the displayed lie without simulating the time away.
             if (round.State == Phase.Rolling)
             {
@@ -30,8 +39,7 @@ namespace Golf
                     pending -= Round.StepSeconds;
                 }
             }
-            else pending = 0;
-            HandleControls();
+            if (round.State != Phase.Rolling) pending = 0;
         }
 
         private void LateUpdate()
@@ -74,7 +82,7 @@ namespace Golf
 
         private void Confirm()
         {
-            if (round.State == Phase.Holed)
+            if (round.Finished)
             {
                 round.Restart();
                 view.ResetOrbit();

@@ -22,10 +22,7 @@ neu gestartet werden.
 
 [Game Design Document](docs/GDD.md)
 
-Die im Repository vorhandene GDD-Fassung enthält den benannten Abschnitt
-„Bauauftrag 1 · Erste spielbare Bahn“ bisher nicht. Der spielbare Umfang
-folgt dem oben beschriebenen Meilenstein. Die Kamera und die kurze
-Ziellinie stammen aus dem Steuerungsentwurf im GDD.
+Der aktuelle Bauauftrag steht im Abschnitt „Bauauftrag 1 · Erste spielbare Bahn“.
 
 ## Projekt starten
 
@@ -48,31 +45,64 @@ Beim Drehen der Kamera bleibt die gewählte Schlagrichtung erhalten.
 | Kraft einstellen | Regler **Schlagkraft** ziehen | Linker Stick hoch/runter | ↑ / ↓ |
 | Kamera um 15° drehen | **Links** / **Rechts** | Linke / rechte Schultertaste | Q / E |
 | Schlag bestätigen | **Schlagen** klicken oder antippen | Untere Aktionstaste (A / Kreuz) | Leertaste |
-| Nach dem Einlochen neu beginnen | **Neu starten** klicken oder antippen | Untere Aktionstaste | Leertaste |
+| Nach Bahnende neu beginnen | **Neu starten** klicken oder antippen | Untere Aktionstaste | Leertaste |
 
-Nach einem Fehlschlag spielst du von der neuen Balllage weiter, sobald
-der Ball ruht. Für einen Probeschlag vom Abschlag aus stelle **+21° und
-70 %** ein. Mit **+42° und 95 %** führt der Weg über die rechte Bande ins
-Loch. Beide Wertepaare beziehen sich auf die Regler der Bahn.
+Die Bahn beginnt mit **5 Schlägen**. Beim Bestätigen wird ein Schlag abgezogen.
+Solange Vorrat übrig ist, spielst du nach einem Fehlschlag von der neuen
+Balllage weiter. Der letzte Schlag rollt vollständig aus. Trifft er das Loch,
+erscheint **Eingelocht!**. Kommt er außerhalb zur Ruhe, erscheint **Vorrat leer**.
+In beiden Fällen setzt **Neu starten** den Ball auf den Abschlag und füllt den Vorrat.
+
+Für einen direkten Treffer vom Abschlag stelle **+21° und 70 %** ein.
+Mit **+42° und 95 %** führt der Weg über die rechte Bande ins Loch.
+Diese Werte gelten für die mitgelieferten Startwerte. Du kannst sie vor
+**Play** im Inspector am Szenenobjekt **Erste Bahn → First Hole** ändern.
+
+| Startwert | Vorgabe | Wirkung |
+| --- | ---: | --- |
+| Starting Strokes | 5 | Schläge pro Versuch |
+| Rolling Deceleration | 2,65 m/s² | Höhere Werte verkürzen den Rollweg. |
+| Restitution | 0,78 | Anteil der Geschwindigkeit senkrecht zur Bande, der beim Abprall erhalten bleibt (0 bis 1). |
+
+## Windows-Build
+
+In **File → Build Profiles** ein Windows-Profil für **Intel 64-bit (x64)**
+anlegen und aktivieren. In der Szenenliste muss **ErsteBahn** an erster Stelle
+aktiviert sein. **Build** wählen und in einen leeren Ordner exportieren.
+Auf einem Windows-PC die erzeugte EXE mit dem zugehörigen Datenordner starten.
+Mit Maus und Controller jeweils einen Versuch bis zum Neustart spielen.
+
+## iPhone und iPad über internes TestFlight
+
+1. Auf einem Mac Unity mit **iOS Build Support** und eine für App Store
+   Connect unterstützte Xcode-Version installieren. In **Build Profiles**
+   iOS aktivieren, dieselbe Szenenliste verwenden und das Xcode-Projekt exportieren.
+2. Im Xcode-Target **Unity-iPhone** das Apple-Developer-Team und die zum
+   App-Store-Connect-Eintrag gehörende Bundle-ID wählen. Signierung einrichten,
+   das Ziel **Any iOS Device** wählen und **Product → Archive** ausführen.
+3. Im Organizer das Archiv über **Distribute App → App Store Connect** hochladen.
+   Nach der Verarbeitung in App Store Connect den Build einer internen
+   TestFlight-Gruppe zuweisen. Auf beiden Geräten mit TestFlight installieren.
+4. Für das Update dieselbe Bundle-ID und Version verwenden, die iOS-Buildnummer
+   erhöhen (z. B. von 1 auf 2), erneut exportieren, signieren und hochladen.
+   Den zweiten Build derselben internen Gruppe zuweisen. Auf beiden Geräten
+   in TestFlight **Aktualisieren** wählen, die neue Buildnummer kontrollieren
+   und die Bahn erneut spielen.
 
 ## Abnahme
 
-Die Regeltests liegen in `Assets/Golf/Tests/Editor/RoundTests.cs`. In
-Unity unter **Window → General → Test Runner → EditMode → Run All** ausführen.
-Für die Spielprobe im Editor beide Beispielschläge jeweils vom Abschlag
-aus spielen. Nach dem Einlochen muss **Neu starten** den Ball zurücksetzen
-und den Zähler auf **0 Schläge** stellen.
-
-Für iPhone 16 und iPad Pro M1 mit dem Unity-Modul **iOS Build Support**
-ein iOS-Buildprofil wählen und das Xcode-Projekt exportieren. Auf einem Mac
-in Xcode das eigene Signing-Team und eine verfügbare Bundle-ID setzen und
-die App auf beiden Geräten starten.
-
-- In beiden Querformaten die ganze Bahn, Fahne und Ziellinie sowie die
-  Bedienbarkeit am Rand prüfen. Auf dem iPhone auf Dynamic Island und
-  Home-Indikator achten, auf dem iPad auf Reglerwege und Lesbarkeit.
-- Beide Regler mit dem Finger verstellen und loslassen. Der Ball muss bis
-  zum separaten Tippen auf **Schlagen** liegen bleiben. Während des Rollens
-  mehrfach tippen und wischen. Schlagzähler und Kamerawinkel müssen stabil bleiben.
-- Einen kurzen Schlag, einen Bandentreffer und das Einlochen spielen. Auf
-  flüssiges Rollen achten und nach dem Neustart erneut abschlagen.
+- **Regeltests:** In **Window → General → Test Runner → EditMode** die
+  `RoundTests` ausführen. Für eine kurze Spielprobe den Startvorrat im Inspector
+  auf 1 setzen. Einen kurzen Fehlschlag und nach dem Neustart den direkten
+  Treffer spielen. Beide Bälle müssen ihre Bewegung beenden, bevor der Neustart
+  angeboten wird.
+- **iPhone 16 mit Touch:** Richtung und Kraft mehrfach ändern und loslassen.
+  Der Ball bleibt bis **Schlagen** am Abschlag. Während des Rollens erneut
+  tippen und den Vorrat prüfen. Beide Beispielschläge und den Neustart in
+  beiden Querformaten spielen. Auf Dynamic Island und Home-Indikator achten.
+- **iPad Pro M1 mit Controller:** Controller koppeln. Ausschließlich mit
+  Stick, Schultertasten und unterer Aktionstaste zielen, schlagen, einlochen
+  und neu starten. Die Kamera muss beim Rollen stabil bleiben.
+- **Leistung:** Auf jedem Gerät zehn Minuten spielen. Als Ziel gelten 60 FPS
+  und gleichmäßige Bildzeiten (rund 16,7 ms pro Bild). Bildzeiten insbesondere
+  bei Abschlag und Bandentreffer mit Instruments messen und Spitzen festhalten.
