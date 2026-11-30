@@ -1,0 +1,113 @@
+name: SideStore IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unity:
+    name: Export Unity project for iOS
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check Unity activation settings
+        env:
+          HAS_UNITY_LICENSE: ${{ secrets.UNITY_LICENSE != '' }}
+          HAS_UNITY_EMAIL: ${{ secrets.UNITY_EMAIL != '' }}
+          HAS_UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD != '' }}
+        run: |
+          if [[ "$HAS_UNITY_LICENSE" != true || "$HAS_UNITY_EMAIL" != true || "$HAS_UNITY_PASSWORD" != true ]]; then
+            echo "::error::Configure UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD in the repository's Actions secrets."
+            exit 1
+          fi
+
+      - name: Check out the project
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Export Xcode project
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: iOS
+          buildName: GolfRoguelite
+          versioning: None
+          runAsHostUser: true
+
+      - name: Package the Xcode project
+        run: |
+          test -d build/iOS/GolfRoguelite/Unity-iPhone.xcodeproj
+          tar -C build/iOS/GolfRoguelite -czf "${RUNNER_TEMP}/golf-xcode.tar.gz" .
+
+      - name: Transfer the Xcode project to the Mac build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: golf-xcode
+          path: ${{ runner.temp }}/golf-xcode.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  ipa:
+    name: Compile and package the device IPA
+    needs: unity
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Get the exported Xcode project
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: golf-xcode
+          path: ${{ runner.temp }}
+
+      - name: Build for iPhone and iPad
+        run: |
+          project_dir="$RUNNER_TEMP/golf-xcode"
+          mkdir -p "$project_dir"
+          tar -xzf "$RUNNER_TEMP/golf-xcode.tar.gz" -C "$project_dir"
+          xcodebuild -version
+          xcodebuild archive \
+            -project "$project_dir/Unity-iPhone.xcodeproj" \
+            -scheme Unity-iPhone \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/GolfRoguelite.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
+
+      - name: Verify and package the app
+        run: |
+          shopt -s nullglob
+          apps=("$RUNNER_TEMP/GolfRoguelite.xcarchive/Products/Applications/"*.app)
+          if [[ "${#apps[@]}" -ne 1 ]]; then
+            echo "::error::Expected one device app in the Xcode archive."
+            exit 1
+          fi
+
+          app="${apps[0]}"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")
+          xcrun lipo -verify_arch arm64 "$app/$executable"
+          build_info=$(xcrun vtool -show-build "$app/$executable")
+          if ! grep -Eq '^[[:space:]]*platform[[:space:]]+IOS[[:space:]]*$' <<< "$build_info"; then
+            echo "::error::The app executable does not target physical iOS devices."
+            exit 1
+          fi
+
+          payload="$RUNNER_TEMP/ipa/Payload"
+          ipa="$RUNNER_TEMP/GolfRoguelite.ipa"
+          mkdir -p "$payload"
+          mv "$app" "$payload/"
+          ditto -c -k --norsrc --keepParent "$payload" "$ipa"
+          unzip -tq "$ipa"
+
+      - name: Upload the SideStore IPA
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: GolfRoguelite-SideStore-${{ github.run_number }}
+          path: ${{ runner.temp }}/GolfRoguelite.ipa
+          if-no-files-found: error
+          retention-days: 7
