@@ -13,16 +13,15 @@ Welches Loch du triffst, entscheidet, wo dein Run weitergeht.
 
 ## Aktueller Meilenstein
 
-Eine handgebaute Bahn mit Abschlag, Bande und Loch. Richtung und
-Schlagkraft lassen sich in Ruhe einstellen. Erst die separate
-Bestätigung löst den Schlag aus. Nach dem Einlochen kann die Bahn
-neu gestartet werden.
+Auf der ersten Bahn wählst du am Abschlag zwischen dem gestreiften
+Abprall-Ball und dem Bremshandschuh. Beide Builds spielen dieselbe Bahn.
+Nach dem Einlochen oder nach dem letzten Fehlschlag kannst du neu wählen.
 
 ## Spielkonzept und Bauauftrag
 
 [Game Design Document](docs/GDD.md)
 
-Der aktuelle Bauauftrag steht im Abschnitt „Bauauftrag 1 · Erste spielbare Bahn“.
+Bauauftrag 2 ergänzt die Start-Builds auf der Bahn aus „Bauauftrag 1 · Erste spielbare Bahn“.
 
 ## Projekt starten
 
@@ -41,20 +40,32 @@ Beim Drehen der Kamera bleibt die gewählte Schlagrichtung erhalten.
 
 | Aktion | Maus oder Touch | Controller | Tastatur |
 | --- | --- | --- | --- |
+| Start-Build wählen | Build-Schaltfläche klicken oder antippen | Steuerkreuz links / rechts | 1 / 2 |
 | Richtung einstellen | Regler **Richtung** ziehen | Linker Stick links/rechts | ← / → |
 | Kraft einstellen | Regler **Schlagkraft** ziehen | Linker Stick hoch/runter | ↑ / ↓ |
 | Kamera um 15° drehen | **Links** / **Rechts** | Linke / rechte Schultertaste | Q / E |
 | Schlag bestätigen | **Schlagen** klicken oder antippen | Untere Aktionstaste (A / Kreuz) | Leertaste |
+| Rollenden Ball bremsen | **Bremsen · bereit** klicken oder antippen | Linke Aktionstaste (X / Quadrat) | B |
 | Nach Bahnende neu beginnen | **Neu starten** klicken oder antippen | Untere Aktionstaste | Leertaste |
 
 Die Bahn beginnt mit **5 Schlägen**. Beim Bestätigen wird ein Schlag abgezogen.
 Solange Vorrat übrig ist, spielst du nach einem Fehlschlag von der neuen
 Balllage weiter. Der letzte Schlag rollt vollständig aus. Trifft er das Loch,
 erscheint **Eingelocht!**. Kommt er außerhalb zur Ruhe, erscheint **Vorrat leer**.
-In beiden Fällen setzt **Neu starten** den Ball auf den Abschlag und füllt den Vorrat.
+In beiden Fällen setzt **Neu starten** den Ball auf den Abschlag, füllt den
+Vorrat und öffnet die Build-Wahl. Die Auswahl gilt für den gesamten Versuch.
+
+- **Abprall-Ball:** Dunkelblaue Streifen markieren den Ball. Mit den
+  Vorgabewerten bleiben beim Bandentreffer rund 96 % der Geschwindigkeit
+  senkrecht zur Bande erhalten (beim Bremshandschuh 78 %).
+- **Bremshandschuh:** Ein Einsatz reduziert das aktuelle Tempo auf 35 %.
+  Der Ball rollt in derselben Richtung weiter. Die Anzeige wechselt von
+  **Bremsen · bereit** zu **Bremse · verbraucht**. Ein weiterer Schlag lädt
+  sie nicht auf. Nach dem Neustart ist der Handschuh bei erneuter Wahl wieder bereit.
 
 Für einen direkten Treffer vom Abschlag stelle **+21° und 70 %** ein.
-Mit **+42° und 95 %** führt der Weg über die rechte Bande ins Loch.
+Mit dem **Bremshandschuh** führt **+42° und 95 %** ohne Bremseinsatz über
+die rechte Bande ins Loch.
 Diese Werte gelten für die mitgelieferten Startwerte. Du kannst sie vor
 **Play** im Inspector am Szenenobjekt **Erste Bahn → First Hole** ändern.
 
@@ -71,6 +82,55 @@ anlegen und aktivieren. In der Szenenliste muss **ErsteBahn** an erster Stelle
 aktiviert sein. **Build** wählen und in einen leeren Ordner exportieren.
 Auf einem Windows-PC die erzeugte EXE mit dem zugehörigen Datenordner starten.
 Mit Maus und Controller jeweils einen Versuch bis zum Neustart spielen.
+
+## iPhone und iPad über Safari
+
+Für den früheren Vorschauweg fehlen die Vorschau-URL und die Angabe, welcher
+Dienst oder welches Hosting-Projekt den Build veröffentlicht und wie dort ein
+Update angestoßen wird. Der folgende Weg erzeugt eine lokale Safari-Vorschau
+aus einem festgelegten Commit. Unity 6.3 führt iOS Safari ab Version 15 als
+unterstützten Browser. [Unity-Handbuch](https://docs.unity3d.com/6000.3/Documentation/Manual/webgl-browsercompatibility.html)
+
+1. Den Head-Commit des PR auschecken und die Ausgabe von `git rev-parse HEAD`
+   für das Testprotokoll festhalten. In Unity Hub bei **6000.3.10f1** das
+   Modul **Web Build Support** installieren.
+2. In Unity **File → Build Profiles** öffnen, **Web** hinzufügen und mit
+   **Switch Profile** aktivieren. In der Szenenliste muss
+   `Assets/Golf/Scenes/ErsteBahn.unity` aktiviert an erster Stelle stehen.
+   In **Player Settings → Publishing Settings** für diesen lokalen Test
+   **Compression Format → Disabled** wählen. Das Web-Template **Default**
+   verwenden und **Build** in einen frischen Ordner `Builds/Safari/<Commit>`
+   exportieren. `<Commit>` durch den aufgezeichneten SHA ersetzen.
+3. Im Repository-Ordner einen HTTP-Server starten.
+
+   ```sh
+   python3 -m http.server 8000 --bind 0.0.0.0 --directory Builds/Safari
+   ```
+
+   iPhone oder iPad mit demselben WLAN verbinden. In Safari
+   `http://<LAN-IP-des-Build-Rechners>:8000/<Commit>/` direkt öffnen.
+   Der Rechner muss über Port 8000 erreichbar sein. Für einen neueren
+   Stand erneut in einen Ordner mit dessen SHA exportieren und die neue
+   URL öffnen.
+4. Die Spielprobe unten auf beiden Geräten per Touch durchführen. Gerät,
+   iOS-/iPadOS-Version, Commit und Ergebnis festhalten.
+
+### Spielprobe für beide Builds
+
+1. Am Abschlag erscheint **Build wählen**. **Abprall-Ball** wählen und auf
+   das dunkelblaue Streifenmuster achten. **+90° / 100 %** spielen und den
+   Rücklauf an der rechten Bande beobachten.
+2. Die Bahn bis zum Ende spielen, **Neu starten** wählen und den
+   **Bremshandschuh** auswählen. **+90° / 100 %** ohne Bremsen wiederholen.
+   Der Ball ist glatt und der Rücklauf fällt kürzer aus.
+3. **Bremsen · bereit** ist vor dem Schlag sichtbar. Einen weiteren Schlag
+   auslösen und während des Rollens **Bremsen · bereit** antippen. Der Ball
+   wird deutlich langsamer, folgt derselben Richtung und der Knopf zeigt
+   **Bremse · verbraucht**. Erneutes Tippen und ein weiterer Schlag ändern
+   den Ladungsstatus nicht.
+4. Die Bahn beenden, neu starten und wieder den Bremshandschuh wählen.
+   Die Ladung ist erneut bereit. Mit **+21° / 70 %** ohne Bremsen lässt
+   sich das Loch vom Abschlag direkt erreichen.
 
 ## iPhone und iPad über internes TestFlight
 
@@ -92,17 +152,18 @@ Mit Maus und Controller jeweils einen Versuch bis zum Neustart spielen.
 ## Abnahme
 
 - **Regeltests:** In **Window → General → Test Runner → EditMode** die
-  `RoundTests` ausführen. Für eine kurze Spielprobe den Startvorrat im Inspector
-  auf 1 setzen. Einen kurzen Fehlschlag und nach dem Neustart den direkten
-  Treffer spielen. Beide Bälle müssen ihre Bewegung beenden, bevor der Neustart
+  `RoundTests` ausführen. Sie decken auch stärkeren Abprall, einmaliges
+  Bremsen und die Rücksetzung bei Neustart ab. Für eine kurze Spielprobe den Startvorrat im Inspector
+  auf 1 setzen. Den Bremshandschuh wählen und einen kurzen Fehlschlag spielen.
+  Nach dem Neustart den Build erneut wählen und den direkten Treffer spielen. Beide Bälle müssen ihre Bewegung beenden, bevor der Neustart
   angeboten wird.
 - **iPhone 16 mit Touch:** Richtung und Kraft mehrfach ändern und loslassen.
   Der Ball bleibt bis **Schlagen** am Abschlag. Während des Rollens erneut
   tippen und den Vorrat prüfen. Beide Beispielschläge und den Neustart in
   beiden Querformaten spielen. Auf Dynamic Island und Home-Indikator achten.
 - **iPad Pro M1 mit Controller:** Controller koppeln. Ausschließlich mit
-  Stick, Schultertasten und unterer Aktionstaste zielen, schlagen, einlochen
-  und neu starten. Die Kamera muss beim Rollen stabil bleiben.
+  Steuerkreuz, Stick, Schultertasten sowie linker und unterer Aktionstaste
+  wählen, zielen, schlagen, bremsen, einlochen und neu starten. Die Kamera muss beim Rollen stabil bleiben.
 - **Leistung:** Auf jedem Gerät zehn Minuten spielen. Als Ziel gelten 60 FPS
   und gleichmäßige Bildzeiten (rund 16,7 ms pro Bild). Bildzeiten insbesondere
   bei Abschlag und Bandentreffer mit Instruments messen und Spitzen festhalten.

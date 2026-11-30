@@ -53,6 +53,18 @@ namespace Golf
         {
             var keys = Keyboard.current;
             var pad = Gamepad.current;
+            if (round.State == Phase.ChoosingBuild)
+            {
+                if (keys?.digit1Key.wasPressedThisFrame == true || pad?.dpad.left.wasPressedThisFrame == true)
+                    round.ChooseBuild(StartBuild.BounceBall);
+                else if (keys?.digit2Key.wasPressedThisFrame == true || pad?.dpad.right.wasPressedThisFrame == true)
+                    round.ChooseBuild(StartBuild.BrakeGlove);
+                return;
+            }
+
+            if (keys?.bKey.wasPressedThisFrame == true || pad?.buttonWest.wasPressedThisFrame == true)
+                round.TryBrake();
+
             if (round.State == Phase.Aiming)
             {
                 Vector2 stick = pad != null ? pad.leftStick.ReadValue() : Vector2.zero;

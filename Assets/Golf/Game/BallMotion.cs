@@ -33,7 +33,14 @@ namespace Golf
             vz = velocityZ;
         }
 
-        public void Step()
+        public void Brake()
+        {
+            const double retainedSpeed = .35;
+            vx *= retainedSpeed;
+            vz *= retainedSpeed;
+        }
+
+        public void Step(bool bounceBall)
         {
             double speed = Math.Sqrt(vx * vx + vz * vz);
             if (speed == 0)
@@ -56,8 +63,9 @@ namespace Golf
 
             vx *= endSpeed / speed;
             vz *= endSpeed / speed;
-            X = Reflect(X + dx, Round.HalfWidth - Round.BallRadius, ref vx);
-            Z = Reflect(Z + dz, Round.HalfLength - Round.BallRadius, ref vz);
+            double rebound = bounceBall ? restitution + .82 * (1 - restitution) : restitution;
+            X = Reflect(X + dx, Round.HalfWidth - Round.BallRadius, rebound, ref vx);
+            Z = Reflect(Z + dz, Round.HalfLength - Round.BallRadius, rebound, ref vz);
         }
 
         private bool CrossesCup(double dx, double dz)
@@ -72,7 +80,7 @@ namespace Golf
             return missX * missX + missZ * missZ <= captureRadius * captureRadius;
         }
 
-        private double Reflect(double position, double limit, ref double velocity)
+        private static double Reflect(double position, double limit, double restitution, ref double velocity)
         {
             if (Math.Abs(position) <= limit) return position;
             double wall = Math.Sign(position) * limit;

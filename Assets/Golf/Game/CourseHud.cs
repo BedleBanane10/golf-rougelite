@@ -10,7 +10,9 @@ namespace Golf
     {
         private readonly Canvas canvas;
         private readonly RectTransform panel;
-        private readonly Text title, count, angleValue, powerValue, actionText;
+        private readonly Text title, count, angleValue, powerValue, actionText, brakeText;
+        private readonly GameObject choiceControls, shotControls;
+        private readonly Button brake;
         private readonly Slider angle, power;
         private readonly Button action, left, right;
         private readonly Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -37,19 +39,28 @@ namespace Golf
             Label("BAHN  01", panel, 15, true, 18, 22);
             count = Label("", panel, 16, false, 18, 22, true);
             title = Label("", panel, 36, true, 45, 50);
-            Label("Richtung", panel, 19, true, 108, 26);
-            angleValue = Label("", panel, 19, false, 108, 26, true);
+            choiceControls = MakeGroup("Build-Auswahl");
+            ChoiceButton("Abprall-Ball", "Mehr Tempo an der Bande", 112, StartBuild.BounceBall, round);
+            ChoiceButton("Bremshandschuh", "Einmal pro Bahn bremsen", 219, StartBuild.BrakeGlove, round);
+            Label("1 / 2 oder Steuerkreuz ← / →", choiceControls.transform, 16, false, 334, 32);
+
+            shotControls = MakeGroup("Schlagsteuerung");
+            Label("Richtung", shotControls.transform, 19, true, 108, 26);
+            angleValue = Label("", shotControls.transform, 19, false, 108, 26, true);
             angle = MakeSlider("Richtung", 133, -180, 180, n => round.Aim(n, round.Power));
-            Label("Schlagkraft", panel, 19, true, 190, 26);
-            powerValue = Label("", panel, 19, false, 190, 26, true);
+            Label("Schlagkraft", shotControls.transform, 19, true, 190, 26);
+            powerValue = Label("", shotControls.transform, 19, false, 190, 26, true);
             power = MakeSlider("Schlagkraft", 215, 0, 100, n => round.Aim(round.Angle, n / 100.0));
 
-            Label("Kamera", panel, 18, false, 282, 42);
+            Label("Kamera", shotControls.transform, 18, false, 265, 42);
             left = SmallButton("Links", -114, () => orbit(-15));
             right = SmallButton("Rechts", -54, () => orbit(15));
             action = MakeButton("Bestätigen", ink, confirm);
-            TopRow((RectTransform)action.transform, 346, 56);
+            TopRow((RectTransform)action.transform, 366, 48);
             actionText = ButtonText(action, "Schlagen", 23, paper);
+            brake = MakeButton("Bremse", accent, () => round.TryBrake());
+            TopRow((RectTransform)brake.transform, 313, 46);
+            brakeText = ButtonText(brake, "", 19, ink);
             Layout();
             Refresh(round);
         }
@@ -78,6 +89,16 @@ namespace Golf
 
         public void Refresh(Round r)
         {
+            bool choosing = r.State == Phase.ChoosingBuild;
+            choiceControls.SetActive(choosing);
+            shotControls.SetActive(!choosing);
+            bool glove = r.Build == StartBuild.BrakeGlove;
+            brake.gameObject.SetActive(glove);
+            if (glove)
+            {
+                brake.interactable = r.BrakeReady && r.State == Phase.Rolling;
+                brakeText.text = r.BrakeReady ? "Bremsen · bereit" : "Bremse · verbraucht";
+            }
             bool aiming = r.State == Phase.Aiming;
             int degrees = Mathf.RoundToInt((float)r.Angle);
             int percent = r.Power > 0 ? Mathf.Max(1, Mathf.RoundToInt((float)r.Power * 100)) : 0;
@@ -90,6 +111,7 @@ namespace Golf
             {
                 title.text = r.State switch
                 {
+                    Phase.ChoosingBuild => "Build wählen",
                     Phase.Aiming => r.Strokes == 0 ? "Am Abschlag" : "Am Ball",
                     Phase.Rolling => "Ball rollt",
                     Phase.Holed => "Eingelocht!",
@@ -114,9 +136,25 @@ namespace Golf
             }
         }
 
+        private GameObject MakeGroup(string name)
+        {
+            var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(panel, false);
+            Span(rect, Vector2.zero, Vector2.one, 0, 0);
+            return rect.gameObject;
+        }
+
+        private void ChoiceButton(string name, string description, float y, StartBuild build, Round round)
+        {
+            var button = MakeButton(name, accent, () => round.ChooseBuild(build), choiceControls.transform);
+            TopRow((RectTransform)button.transform, y, 54);
+            ButtonText(button, name, 23, ink);
+            Label(description, choiceControls.transform, 18, false, y + 57, 30);
+        }
+
         private Slider MakeSlider(string name, float y, int min, int max, Action<float> changed)
         {
-            var hit = Image(name, panel, new Color(0, 0, 0, 0));
+            var hit = Image(name, shotControls.transform, new Color(0, 0, 0, 0));
             TopRow(hit.rectTransform, y, 50);
             var slider = hit.gameObject.AddComponent<Slider>();
             var track = Image("Spur", hit.transform, new Color32(174, 190, 163, 255));
@@ -142,14 +180,14 @@ namespace Golf
             var rect = (RectTransform)b.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
             rect.sizeDelta = new Vector2(54, 46);
-            rect.anchoredPosition = new Vector2(offset + 32, -280);
+            rect.anchoredPosition = new Vector2(offset + 32, -263);
             ButtonText(b, name, 15, ink);
             return b;
         }
 
-        private Button MakeButton(string name, Color color, Action click)
+        private Button MakeButton(string name, Color color, Action click, Transform parent = null)
         {
-            var img = Image(name, panel, color);
+            var img = Image(name, parent ?? shotControls.transform, color);
             var b = img.gameObject.AddComponent<Button>();
             b.targetGraphic = img;
             b.onClick.AddListener(() => click());
