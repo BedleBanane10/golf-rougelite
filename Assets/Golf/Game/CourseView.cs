@@ -9,7 +9,10 @@ namespace Golf
         private readonly Material surface;
         private readonly Camera camera;
         private Mesh flagMesh;
+        private readonly Renderer ballRenderer;
+        private StartBuild? shownBuild;
         private static readonly int Tint = Shader.PropertyToID("_Color");
+        private static readonly int BallStripes = Shader.PropertyToID("_BallStripes");
         private const float Border = .22f;
         private float yaw = 25;
 
@@ -30,6 +33,7 @@ namespace Golf
             shadow = Disc("Ballschatten", 0, .015f, 0, .33f, 0x42785F);
             float diameter = 2 * (float)Round.BallRadius;
             ball = Shape("Ball", PrimitiveType.Sphere, Vector3.zero, Vector3.one * diameter, 0xFFFFED);
+            ballRenderer = ball.GetComponent<Renderer>();
             for (int i = 0; i < dots.Length; i++)
                 dots[i] = Disc("Ziellinie", 0, .025f, 0, .075f - .005f * i, 0xFFF3A6);
         }
@@ -99,11 +103,12 @@ namespace Golf
             return go.transform;
         }
 
-        private void Paint(Renderer renderer, int rgb)
+        private void Paint(Renderer renderer, int rgb, bool striped = false)
         {
             renderer.sharedMaterial = surface;
             var block = new MaterialPropertyBlock();
             block.SetColor(Tint, new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255));
+            block.SetFloat(BallStripes, striped ? 1 : 0);
             renderer.SetPropertyBlock(block);
         }
 
@@ -126,6 +131,11 @@ namespace Golf
             Vector2 offset = viewport.center - new Vector2(Screen.width, Screen.height) * .5f;
             camera.transform.position -= (right * offset.x + up * offset.y) * unitsPerPixel;
 
+            if (shownBuild != r.Build)
+            {
+                Paint(ballRenderer, 0xFFFFED, r.Build == StartBuild.BounceBall);
+                shownBuild = r.Build;
+            }
             bool holed = r.State == Phase.Holed;
             ball.gameObject.SetActive(!holed);
             shadow.gameObject.SetActive(!holed);

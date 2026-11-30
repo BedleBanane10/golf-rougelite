@@ -2,7 +2,8 @@ using System;
 
 namespace Golf
 {
-    public enum Phase { Aiming, Rolling, Holed, OutOfStrokes }
+    public enum Phase { ChoosingBuild, Aiming, Rolling, Holed, OutOfStrokes }
+    public enum StartBuild { BounceBall, BrakeGlove }
 
     public sealed class Round
     {
@@ -20,6 +21,7 @@ namespace Golf
         {
             get
             {
+                if (!Build.HasValue) return Phase.ChoosingBuild;
                 if (ball.Holed) return Phase.Holed;
                 if (ball.Rolling) return Phase.Rolling;
                 return Remaining == 0 ? Phase.OutOfStrokes : Phase.Aiming;
@@ -27,6 +29,8 @@ namespace Golf
         }
 
         public bool Finished => State == Phase.Holed || State == Phase.OutOfStrokes;
+        public StartBuild? Build { get; private set; }
+        public bool BrakeReady { get; private set; }
         public int Remaining { get; private set; }
         public int Strokes => startingStrokes - Remaining;
         public double X => ball.X;
@@ -45,9 +49,27 @@ namespace Golf
         public void Restart()
         {
             ball.PlaceOnTee();
+            Build = null;
+            BrakeReady = false;
             Remaining = startingStrokes;
             Angle = 0;
             Power = 0.60;
+        }
+
+        public void ChooseBuild(StartBuild build)
+        {
+            if (State != Phase.ChoosingBuild) return;
+            if (build != StartBuild.BounceBall && build != StartBuild.BrakeGlove) return;
+            Build = build;
+            BrakeReady = build == StartBuild.BrakeGlove;
+        }
+
+        public bool TryBrake()
+        {
+            if (!BrakeReady || State != Phase.Rolling) return false;
+            ball.Brake();
+            BrakeReady = false;
+            return true;
         }
 
         public void Aim(double degrees, double power)
@@ -68,7 +90,7 @@ namespace Golf
 
         public void Step()
         {
-            if (ball.Rolling) ball.Step();
+            if (ball.Rolling) ball.Step(Build == StartBuild.BounceBall);
         }
     }
 }
