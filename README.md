@@ -83,6 +83,36 @@ aktiviert sein. **Build** wählen und in einen leeren Ordner exportieren.
 Auf einem Windows-PC die erzeugte EXE mit dem zugehörigen Datenordner starten.
 Mit Maus und Controller jeweils einen Versuch bis zum Neustart spielen.
 
+## iPhone und iPad über SideStore
+
+Der Workflow **SideStore IPA** exportiert das Xcode-Projekt in Unity und
+kompiliert auf einem GitHub-Mac eine native App für iPhone und iPad.
+SideStore signiert die IPA beim Import. Dafür ist kein kostenpflichtiges
+Apple-Entwicklerabo nötig. Der macOS-Job verbraucht GitHub-Actions-Minuten.
+
+### Einmalige Einrichtung
+
+1. SideStore muss auf dem Testgerät bereits eingerichtet sein.
+2. Unter **Settings → Secrets and variables → Actions** die GitHub-Secrets
+   `UNITY_LICENSE`, `UNITY_EMAIL` und `UNITY_PASSWORD` für Unity Personal
+   hinterlegen. Die Lizenzdatei kommt aus Unity Hub. Siehe
+   [GameCI-Aktivierung](https://game.ci/docs/github/activation/#personal-license).
+   Die Zugangsdaten gehören in die Actions-Secrets.
+3. Die Workflow-Datei muss auf dem Standardbranch liegen, damit GitHub den
+   Knopf **Run workflow** anbietet.
+
+### Einen Stand bauen und spielen
+
+1. GitHub im Browser öffnen. Unter **Actions → SideStore IPA → Run workflow**
+   den gewünschten Branch wählen und den Lauf starten.
+2. Nach einem erfolgreichen Lauf unter **Artifacts** das ZIP
+   **GolfRoguelite-SideStore-…** herunterladen. In der Dateien-App entpacken.
+3. In SideStore unter **My Apps → +** die Datei **GolfRoguelite.ipa**
+   auswählen. Das Spiel starten und die Spielprobe für beide Builds aus
+   dem folgenden Abschnitt durchführen.
+4. Für Updates denselben Ablauf mit dem neuen Stand wiederholen. GitHub
+   bewahrt die IPA sieben Tage auf.
+
 ## iPhone und iPad über Safari
 
 Für den früheren Vorschauweg fehlen die Vorschau-URL und die Angabe, welcher
